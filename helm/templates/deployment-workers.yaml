@@ -1,0 +1,50 @@
+{{- range .Values.workers }}
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ print $.Release.Name "-" .name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ print $.Release.Name "-" .name }}
+  template:
+    metadata:
+      labels:
+        app: {{ print $.Release.Name "-" .name }}
+    spec:
+      imagePullSecrets:
+      - name: {{ $.Values.imagePullSecrets }}
+      volumes:
+      - name: config
+        configMap:
+          name: {{ print $.Release.Name }}
+      containers:
+      - name: {{ print $.Release.Name "-" .name }}
+        image: {{ print $.Values.image.repository ":" ($.Values.image.tag | default $.Chart.AppVersion) }}
+        command:
+        - php
+        - artisan
+        - {{ .command }}
+        resources:
+          {{- if and .resources.limits.memory .resources.limits.cpu }}
+          limits:
+            memory: {{ .resources.limits.memory | quote }}
+            cpu: {{ .resources.limits.cpu | quote }}
+          {{ end }}
+          requests:
+            memory: {{ .resources.requests.memory | default "384Mi" | quote }}
+            cpu: {{ .resources.requests.cpu | default "200m" | quote }}
+        volumeMounts:
+        - name: config
+          mountPath: {{ print "/var/www/html/.env." $.Release.Namespace }}
+          subPath: env
+        - name: config
+          mountPath: /usr/local/etc/php/php.ini
+          subPath: php.ini
+        - name: config
+          mountPath: /usr/local/etc/php/conf.d/opcache.ini
+          subPath: opcache.ini
+{{- include "containers.env" $ | indent 8 }}
+{{- end }}

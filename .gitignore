@@ -1,0 +1,7 @@
+.idea
+*.swp
+phpstorm-coverage
+.env
+docker/php/xdebug.env
+/.vscode
+/*.tgz

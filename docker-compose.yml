@@ -1,0 +1,77 @@
+services:
+  currency-service-app:
+    image: &currency-service-image ${COMPOSE_PROJECT_NAME}-currency-service-app
+    build:
+      context: .
+      target: local
+      args:
+        PHP_IMAGE: "${PHP_IMAGE}"
+    restart: &currency-service-restart unless-stopped
+    depends_on: &currency-service-depends-on
+      currency-service-mysql:
+        condition: service_healthy
+    volumes: &currency-service-volumes
+      - ./src:/var/www/html
+      - ./phpstorm-coverage:/opt/phpstorm-coverage
+    user: &currency-service-user "${UID}:${GID}"
+    env_file:
+      - ./docker/php/xdebug.env
+    environment: &currency-service-environment
+      TZ: Europe/Moscow
+      APP_ENV: local
+      COMPOSER_HOME: /tmp/composer
+
+  currency-service-update-pairs-rate:
+    image: *currency-service-image
+    restart: *currency-service-restart
+    depends_on:
+      <<: *currency-service-depends-on
+    volumes: *currency-service-volumes
+    user: *currency-service-user
+    environment:
+      <<: *currency-service-environment
+    command:
+      - php
+      - artisan
+      - app:update-pairs-rate-process
+    stop_signal: SIGKILL
+
+  currency-service-nginx:
+    image: "${NGINX_IMAGE}"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.currency-service.rule=Host(`currency-service.localhost`)"
+      - "traefik.http.routers.currency-service.entrypoints=web"
+    restart: unless-stopped
+    depends_on:
+      - currency-service-app
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/nginx.dev.conf:/etc/nginx/nginx.conf
+    environment:
+      TZ: Europe/Moscow
+
+  currency-service-mysql:
+    image: "${MYSQL_IMAGE}"
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Moscow
+      MYSQL_DATABASE: tasty
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ""
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 12
+    ports:
+      - "3310:3306"
+    volumes:
+      - currency-service-mysql-data:/var/lib/mysql
+
+volumes:
+  currency-service-mysql-data:
+
+networks:
+  default:
+    name: tasty
+    external: true

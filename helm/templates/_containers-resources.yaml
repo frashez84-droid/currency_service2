@@ -1,0 +1,12 @@
+{{/* Generate containers resources */}}
+{{- define "containers.resources" }}
+resources:
+  {{- if and .Values.resources.limits.memory .Values.resources.limits.cpu }}
+  limits:
+    memory: {{ .Values.resources.limits.memory | quote }}
+    cpu: {{ .Values.resources.limits.cpu | quote }}
+  {{ end }}
+  requests:
+    memory: {{ .Values.resources.requests.memory | default "128Mi" | quote }}
+    cpu: {{ .Values.resources.requests.cpu | default "100m" | quote }}
+{{- end -}}

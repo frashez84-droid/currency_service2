@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+    spec:
+      imagePullSecrets:
+      - name: {{ .Values.imagePullSecrets }}
+      volumes:
+      - name: data
+        emptyDir:
+          sizeLimit: 1Gi
+      - name: config
+        configMap:
+          name: {{ .Release.Name }}
+      containers:
+      - name: {{ .Release.Name }}
+        image: {{ print .Values.image.repository ":" (.Values.image.tag | default .Chart.AppVersion) }}
+{{- include "containers.resources" . | indent 8 }}
+{{- include "containers.volumemounts" . | indent 8 }}
+{{- include "containers.env" . | indent 8 }}
+      - name: {{ .Release.Name }}-nginx
+        image: {{ .Values.nginx.image }}
+        resources:
+          {{- if and .Values.nginx.resources.limits.memory .Values.nginx.resources.limits.cpu }}
+          limits:
+            memory: {{ .Values.nginx.resources.limits.memory | quote }}
+            cpu: {{ .Values.nginx.resources.limits.cpu | quote }}
+          {{ end }}
+          requests:
+            memory: {{ .Values.nginx.resources.requests.memory | default "64Mi" | quote }}
+            cpu: {{ .Values.nginx.resources.requests.cpu | default "50m" | quote }}
+        env:
+        - name: TZ
+          value: Europe/Moscow
+        volumeMounts:
+        - name: config
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+      initContainers:
+      - name: {{ print .Release.Name "-populate-storage" }}
+        image: {{ print .Values.image.repository ":" (.Values.image.tag | default .Chart.AppVersion) }}
+        resources:
+          limits:
+            memory: {{ .Values.initContainers.populateStorage.resources.limits.memory | default "128Mi" | quote }}
+            cpu: {{ .Values.initContainers.populateStorage.resources.limits.cpu | default "100m" | quote }}
+          requests:
+            memory: {{ .Values.initContainers.populateStorage.resources.requests.memory | default "128Mi" | quote }}
+            cpu: {{ .Values.initContainers.populateStorage.resources.requests.cpu | default "100m" | quote }}
+        command:
+        - "/bin/bash"
+        - "-c"
+        - "mkdir -p /var/www/html/storage/{app/public,framework/{cache/data,sessions,testing,views},logs} && chown -R 33:33 /var/www/html/storage"
+        securityContext:
+          runAsUser: 0
+{{- include "containers.volumemounts" . | indent 8 }}
+{{- include "containers.env" . | indent 8 }}
+      - name: {{ print .Release.Name "-migrations" }}
+        image: {{ print .Values.image.repository ":" (.Values.image.tag | default .Chart.AppVersion) }}
+        resources:
+          limits:
+            memory: {{ .Values.initContainers.migrations.resources.limits.memory | default "128Mi" | quote }}
+            cpu: {{ .Values.initContainers.migrations.resources.limits.cpu | default "100m" | quote }}
+          requests:
+            memory: {{ .Values.initContainers.migrations.resources.requests.memory | default "128Mi" | quote }}
+            cpu: {{ .Values.initContainers.migrations.resources.requests.cpu | default "100m" | quote }}
+        command: ["php", "artisan", "migrate"]
+{{- include "containers.volumemounts" . | indent 8 }}
+{{- include "containers.env" . | indent 8 }}
+

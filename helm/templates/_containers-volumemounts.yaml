@@ -1,0 +1,19 @@
+{{/* Generate containers volumeMounts */}}
+{{- define "containers.volumemounts" }}
+volumeMounts:
+- name: config
+  mountPath: {{ print "/var/www/html/.env." .Release.Namespace }}
+  subPath: env
+- name: config
+  mountPath: /usr/local/etc/php/php.ini
+  subPath: php.ini
+- name: config
+  mountPath: /usr/local/etc/php/conf.d/opcache.ini
+  subPath: opcache.ini
+- name: config
+  mountPath: /usr/local/etc/php-fpm.d/www.conf
+  subPath: php-fpm.conf
+- name: data
+  mountPath: /var/www/html/storage
+  subPath: storage
+{{- end -}}

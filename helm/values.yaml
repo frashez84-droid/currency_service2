@@ -1,0 +1,84 @@
+image:
+  repository: gitlab-registry.tastyteam.cc/tastydota/backend/currency-service
+  tag: ""
+
+imagePullSecrets: gitlab-self
+
+resources:
+  limits:
+    memory: ""
+    cpu: ""
+  requests:
+    memory: ""
+    cpu: ""
+
+initContainers:
+  populateStorage:
+    resources:
+      limits:
+        memory: ""
+        cpu: ""
+      requests:
+        memory: ""
+        cpu: ""
+  migrations:
+    resources:
+      limits:
+        memory: ""
+        cpu: ""
+      requests:
+        memory: ""
+        cpu: ""
+
+config:
+  appDebug: "false"
+  appUrl: http://localhost
+  appDefaultSchema: http
+  queueConnection: rabbitmq
+  logLevel: error
+  dbHost: ""
+  dbPort: ""
+  dbDatabase: ""
+  dbUsername: ""
+  redisHost: redis
+  redisPort: 6379
+  rabbitmqHost: ""
+  rabbitmqPort: ""
+  rabbitmqUser: ""
+  rabbitmqVhost: ""
+  phpFpmMaxChildren: ""
+  phpFpmStartServers: ""
+  phpFpmMinSpareServers: ""
+  phpFpmMaxSpareServers: ""
+  pairsRatesUpdateFrequency: 604800
+  alphaVantageRapidApiBaseUrl: https://alpha-vantage.p.rapidapi.com
+  alphaVantageRapidApiApiHost: alpha-vantage.p.rapidapi.com
+  cbrXmlDailyRuBaseUrl: https://www.cbr-xml-daily.ru
+  coinlayerBaseUrl: http://api.coinlayer.com
+  currateRuBaseUrl: https://currate.ru/api
+  exchangeratesapiIoBaseUrl: http://api.exchangeratesapi.io/v1
+
+workers:
+  updatePairsRate:
+    name: update-pairs-rate
+    command: app:update-pairs-rate-process
+    resources:
+      limits:
+        memory: ""
+        cpu: ""
+      requests:
+        memory: ""
+        cpu: ""
+
+nginx:
+  image: nginx:1.24.0
+  resources:
+    limits:
+      memory: ""
+      cpu: ""
+    requests:
+      memory: ""
+      cpu: ""
+  config:
+    gzip: "on"
+    gunzip: "on"

@@ -1,0 +1,142 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+data:
+  env: |
+    APP_NAME=Tasty
+    APP_ENV={{ .Release.Namespace }}
+    APP_DEBUG={{ .Values.config.appDebug | default "false" }}
+    APP_URL={{ .Values.config.appUrl | default "http://localhost" }}
+    APP_DEFAULT_SCHEMA={{ .Values.config.appDefaultSchema | default "http" }}
+    BROADCAST_DRIVER=log
+    CACHE_DRIVER=file
+    FILESYSTEM_DISK=local
+    QUEUE_CONNECTION={{ .Values.config.queueConnection | default "rabbitmq" }}
+    SESSION_DRIVER=file
+    SESSION_LIFETIME=120
+    LOG_CHANNEL=stderr
+    LOG_DEPRECATIONS_CHANNEL=null
+    LOG_LEVEL={{ .Values.config.logLevel | default "error" }}
+
+    # DB
+    DB_CONNECTION=mysql
+    DB_HOST={{ .Values.config.dbHost }}
+    DB_PORT={{ .Values.config.dbPort | default "3306" }}
+    DB_DATABASE={{ .Values.config.dbDatabase | default .Values.config.dbUsername }}
+    DB_USERNAME={{ .Values.config.dbUsername }}
+
+    # Redis
+    REDIS_HOST={{ .Values.config.redisHost }}
+    K8S_REDIS_PORT={{ .Values.config.redisPort }}
+
+    # Mail
+    MAIL_MAILER=smtp
+    MAIL_HOST={{ .Values.config.mailHost | default "localhost" }}
+    MAIL_PORT={{ .Values.config.mailPort | default "1025" }}
+    MAIL_USERNAME={{ .Values.config.mailUsername | default "null" }}
+    MAIL_ENCRYPTION={{ .Values.config.mailEncryption | default "null" }}
+    MAIL_FROM_ADDRESS="hello@example.com"
+    MAIL_FROM_NAME="${APP_NAME}"
+
+    SENTRY_TRACES_SAMPLE_RATE=1
+
+    # Queue
+    RABBITMQ_HOST={{ .Values.config.rabbitmqHost }}
+    K8S_RABBITMQ_PORT={{ .Values.config.rabbitmqPort | default "5672" }}
+    RABBITMQ_USER={{ .Values.config.rabbitmqUser | default (print .Release.Namespace "-" .Release.Name) }}
+    RABBITMQ_VHOST={{ .Values.config.rabbitmqVhost | default .Release.Namespace }}
+
+    # Rate Providers
+    PAIRS_RATES_UPDATE_FREQUENCY={{ .Values.config.pairsRatesUpdateFrequency }}
+    ALPHA_VANTAGE_RAPID_API_BASE_URL={{ .Values.config.alphaVantageRapidApiBaseUrl }}
+    ALPHA_VANTAGE_RAPID_API_API_HOST={{ .Values.config.alphaVantageRapidApiApiHost }}
+    CBR_XML_DAILY_RU_BASE_URL={{ .Values.config.cbrXmlDailyRuBaseUrl }}
+    COINLAYER_BASE_URL={{ .Values.config.coinlayerBaseUrl }}
+    CURRATE_RU_BASE_URL={{ .Values.config.currateRuBaseUrl }}
+    EXCHANGERATESAPI_IO_BASE_URL={{ .Values.config.exchangeratesapiIoBaseUrl }}
+  php.ini: |
+    [PHP]
+    short_open_tag = On
+    memory_limit = 256M
+    upload_max_filesize = 256M
+    post_max_size = 256M
+    max_input_vars = 10000
+    fastcgi.logging = 0
+    [Core]
+    precision = -1
+    [Session]
+    session.gc_probability = 0
+  opcache.ini: |
+    [opcache]
+    opcache.enable=1
+    opcache.enable_cli=1
+    opcache.memory_consumption=1024
+    opcache.interned_strings_buffer=64
+    opcache.max_accelerated_files=100000
+    opcache.max_wasted_percentage=15
+    opcache.validate_timestamps=1
+    opcache.revalidate_freq=0
+    opcache.save_comments=1
+    opcache.fast_shutdown=1
+    opcache.mmap_base=0x20000000
+    opcache.file_cache_consistency_checks=1
+    opcache.file_cache_fallback=1
+    opcache.huge_code_pages=1
+  php-fpm.conf: |
+    [www]
+    user = www-data
+    group = www-data
+    listen = 127.0.0.1:9000
+    pm = dynamic
+    pm.max_children = {{ .Values.config.phpFpmMaxChildren | default "5" }}
+    pm.start_servers = {{ .Values.config.phpFpmStartServers | default "2" }}
+    pm.min_spare_servers = {{ .Values.config.phpFpmMinSpareServers | default "1" }}
+    pm.max_spare_servers = {{ .Values.config.phpFpmMaxSpareServers | default "3" }}
+  nginx.conf: |
+    worker_processes 1;
+    pid /var/run/nginx.pid;
+    events {
+        worker_connections 1024;
+    }
+    http {
+        include mime.types;
+        default_type application/octet-stream;
+        access_log off;
+        sendfile off;
+        tcp_nopush on;
+        tcp_nodelay on;
+        keepalive_timeout 30;
+        types_hash_max_size 2048;
+        server_tokens off;
+        client_max_body_size 100m;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+        uwsgi_read_timeout 600s;
+        uwsgi_send_timeout 600s;
+        gzip {{ .Values.nginx.config.gzip }};
+        gunzip {{ .Values.nginx.config.gunzip }};
+        gzip_disable "msie6";
+        gzip_comp_level 6;
+        gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+        gzip_proxied any;
+        server {
+            listen 80;
+            server_name app;
+            access_log /var/log/nginx/access.log;
+            error_log /var/log/nginx/error.log;
+            root /var/www/html/public;
+            index index.html index.php;
+            location / {
+                try_files $uri $uri/ /index.php?$query_string;
+            }
+            location ~ ^/index\.php$ {
+                root /var/www/html/public;
+                fastcgi_pass "{{ .Release.Name }}:9000";
+                include /etc/nginx/fastcgi_params;
+                fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+                charset utf-8;
+            }
+        }
+    }
+

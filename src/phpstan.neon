@@ -1,0 +1,30 @@
+includes:
+    - vendor/nunomaduro/larastan/extension.neon
+    - vendor/phpstan/phpstan-mockery/extension.neon
+
+parameters:
+    reportUnmatchedIgnoredErrors: false
+    checkMissingIterableValueType: false
+    checkGenericClassInNonGenericObjectType: false
+    checkModelProperties: true
+    checkOctaneCompatibility: true
+    treatPhpDocTypesAsCertain: false
+    parallel:
+        jobSize: 20
+        maximumNumberOfProcesses: 2
+        minimumNumberOfJobsPerProcess: 2
+    paths:
+        - app
+        - config
+        - database
+        - resources
+        - tests
+        - Tasty
+
+    # The level 8 is the highest level
+    level: 8
+
+    ignoreErrors:
+        - '#(PHPDoc tag @throws with type .*Psr\\SimpleCache\\InvalidArgumentException.* is not subtype of Throwable)#'
+        - '#(Function DDTrace\\trace_method not found.)#'
+        - '#PHPDoc type array<string> of property .*\:\:\$primaryKey is not covariant with PHPDoc type string of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$primaryKey\.#'

@@ -1,0 +1,11 @@
+{{/* Generate containers.env */}}
+{{- define "containers.env" }}
+env:
+- name: TZ
+  value: Europe/Moscow
+- name: APP_ENV
+  value: {{ .Release.Namespace }}
+envFrom:
+- secretRef:
+    name: {{ .Release.Name }}
+{{- end -}}
